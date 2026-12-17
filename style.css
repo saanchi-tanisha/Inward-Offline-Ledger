@@ -180,6 +180,34 @@ blockquote{
 .label-row{margin:8px 0;}
 .label-top{display: flex; justify-content: space-between; gap: 10px;}
 
+.week{
+    display:flex;
+    gap:10px;
+    align-items: flex-end;
+    height: 200px;
+    padding-top: 10px;
+    border-bottom: 1px solid var(--line);
+}
+.day{
+    flex:1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+}
+.stack-col{
+    width:70%;
+    height: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.seg{width: 100%; transition:height 0.4s ease;}
+.screen-seg{background: var(--screen); border-radius: 6px 6px 0 0;}
+.offline-seg{background: var(--offline); border-radius: 0 0 6px 6px;}
+.day-name{font-size: 13px; color: var(--muted); margin-top: 6px;}
 
 
 
