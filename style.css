@@ -281,6 +281,43 @@ button.small-btn{padding: 5px 10px; font-size: 14px;}
 .badge.offline{background: var(--offline);}
 .badge.screen{background: var(--screen);}
 
+.modal{
+    position: fixed;
+    inset: 0;
+    background: rgba(20,25,22,0.690);
+    display: flex;
+    align-items: center;
+    padding:20px;
+    justify-content: center;
+    z-index: 100;
+}
+
+.modal-card{
+    background: #fff;
+    border-radius: 16px;
+    padding: 22px;
+    max-width: 560px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.44);
+}
+
+.toast{
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: pink;
+    padding: 10px 16px;
+    border-radius: 10px;
+    z-index: 200;
+    max-width: 90vw;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+
+
 
 
 
