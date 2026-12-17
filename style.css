@@ -39,3 +39,55 @@ body{
 .tagline{margin: 2px 0 0; color: var(--muted);}
 .header-why{text-align: right; max-width: 420px; color:var(--offline); font-style:italic;}
 .header-why p{margin:2px 0;}
+
+.live-bar{
+    position:sticky;
+    top:0;
+    z-index:50;
+    background:#1d2a23;
+    color:#fff;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap:10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+
+.live-bar.is-screen{ background: #303a4a;}
+.live-main{display:flex;align-items:center;gap:10px;}
+.live-time{font-size:24px;font-variant-numeric:tabular-nums;margin-left:10px;}
+.live-bar button{
+    background: #fff;
+    color:#1d2a23;
+    border-color:#fff;
+}
+
+.dot{
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    animation: pulse 1.6s infinite;
+}
+
+.dot.paused{background:#aaa; animation: none;}
+@keyframes pulse{
+    0% 100% {opacity:1;}
+    50%{opacity:0.35;}
+}
+
+.checkin{
+    width: 100%;
+    background: #fff3d6;
+    color: #3a2a00;
+    padding: 10px 12px;
+    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap:10px;
+}
+.checkin p{margin:0;flex:1; min-width:200px; font-weight:600;}
+.checkin button{background: #fff; color:#3a2a00; border-color: #c9a64a;}
