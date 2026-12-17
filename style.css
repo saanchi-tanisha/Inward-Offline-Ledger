@@ -165,4 +165,21 @@ blockquote{
 .bar.offline.fill{background:var(--offline);}
 .bar.screen.fill{background: var(--screen);}
 
+.split{
+    display: flex;
+    height: 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--soft);
+    margin: 10px 0 6px;
+}
+
+.split-off{ background: var(--offline); transition: width 0.4s ease;}
+.split-screen{background: var(--screen); transition: width 0.4s ease;}
+
+.label-row{margin:8px 0;}
+.label-top{display: flex; justify-content: space-between; gap: 10px;}
+
+
+
 
