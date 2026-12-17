@@ -268,6 +268,20 @@ button.small-btn{padding: 5px 10px; font-size: 14px;}
 
 .book-top{display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap;}
 
+.entry{border-left: 5px solid var(--line);}
+.entry.offline{border-left-color: var(--offline);}
+.entry.screen{border-left-color: var(--screen);}
+.entry-top{ display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;}
+.badge{
+    font-size: 12px;
+    padding: 2px px;
+    border-radius: 999px;
+    margin-right:6px;
+}
+.badge.offline{background: var(--offline);}
+.badge.screen{background: var(--screen);}
+
+
 
 
 
