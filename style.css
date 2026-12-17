@@ -317,6 +317,14 @@ button.small-btn{padding: 5px 10px; font-size: 14px;}
     box-shadow: 0 4px 14px rgba(0,0,0,0.25);
 }
 
+#print-area{display: none;}
+
+@media print{
+    body{ background: #fff;}
+    .no print{display: none!important;}
+    #print-area{display:block !important; padding: 20px; color: #000;}
+    #print-area th, #print-area td{border: 1px solid #999; padding: 6px; text-align:left;}
+}
 
 
 
