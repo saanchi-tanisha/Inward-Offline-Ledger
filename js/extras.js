@@ -105,5 +105,175 @@ function readingPace() {
 function weeklyLetter(){
   const today=todayKey();
   const week=weekTotals(today);
+  const streak=currentStreak();
+  const pace=readingPace();
 
+  let best=week.days[0];
+  for(const d of week.days){
+    if(d.offline>best.offline)best=d;
+  }
+  const bestName=new Date(best.key+'T00:00:00').toLocaleDateString('en',{weekday:'long'});
+
+  const line=[];
+  lines.push('Dear me,');
+  lines.push('Here is what this week looked like.');
+
+  if(week.offline+week.screen===0){
+    lines.push('I logged nothing this week. I will do better')
+  }else{
+    lines.push('I gave'+fmtMin(weeklyLetter.offline)+'to things aways from a screens, and'+fmtMin(week.screen)+'to screens.');
+  }
+  if(best.offline>0){
+    lines.push(bestName+'was my best day,with'+fmtMin(best.offline)+'offline.');
+  }
+  if(streak>0){
+    lines.push('My streak is'+streak+'day'+(streak===1?'':'s')+'.')
+  }
+  if(pace){
+    lines.push('When I read, I get through about'+pace+'pages an hour.');
+  }
+  lines.push('Next week I want to protect one block. Hopefully I can do that.');
+  lines.push('Yours,me.');
+  return lines.join('\n\n');
+}
+
+//------HEATMAP(about 6 months long)-----------
+
+function heatmapCard(){
+  const today=todayKey();
+  const end=weekKeys(today)[6];
+  const start=addDays(end,-(7*26-1));
+  const cells=[];
+  let total=0;
+
+  for(let i=0;i<7*26;i++){
+    const key=addDays(start,i);
+    const mins=dayMinutes(key,'offline');
+    total+=mins;
+    const level=mins<=0?0:mins<30?1:mins<60?2:mins<120?3:4;
+    cells.push(el('div',{
+      class:'hm-cell lv'+level,
+      title:key+':'+fmtMin(mins)+'offline',
+    }));
+  }
+
+  return el('div',{class:'card w-12'},
+    el('h2',{text:'Six months,one square per day'}),
+    el('p',{class:'muted',text:'Brighter=more time away from screens.'+fmtMin(total)+'in total'}),
+    el('div',{class:'heatmap'},cells),
+    el('div',{class:'legend-row'},
+      el('span',{text:'less'}),
+      el('div',{class:'hm-cell lv0'}),
+      el('div',{class:'hm cell lv1'}),
+      el('div',{class:'hm cell lv2'}),
+      el('div',{class:'hm cell lv3'}),
+      el('div',{class:'hm cell lv4'}),
+      el('span',{text:'more'})
+    )
+  );
+}
+
+//-----------HONOR BADGES for motivation--------------
+const BADGES=[
+  {
+    id:'first',
+    title:'First page turned',
+    desc:'I finished my very first block',
+    hint:'Start any block and finish it',
+    earned:()=>data.blocks.length>=1
+  },
+  {
+    id:'ten',
+    title:'Ten hours offline',
+    desc:'Ten hours away from screens at a stretch.WOOHOOO!!',
+    hint:'Add up ten hours of offline time',
+    earned:()=>totalMinutes('offline')>=600
+  },
+  {
+    id:'streak-3',
+    title:'3 days without break',
+    desc:'Hit my daily offline minimum 3 days in a row.',
+    hint:'3 days in a row at your daily minimum',
+    earned:()=>currentStreak()>=3
+  },
+  {
+    id:'streak7',
+    title:'A whole week',
+    desc:'Seven days in a row at my daily minimum.',
+    hint:'Keep the streak going for a full week. Achieve something at the end of the week :)',
+    earned: ()=>currentStreak()>=7
+  },
+  {
+    id: 'Finisher!!',
+    title: 'Closed the cover',
+    desc: 'Finished a whole book from my shelf.',
+    hint:'Finish a whole book from your shelf',
+    earned:()=>data.books.some(b=>b.status==='finished')
+  },
+  {
+    id: 'lateowl',
+    title: 'Late owl',
+    desc: 'Read even after eleven at night.',
+    hint:'DO an oflline block that starts after 23:00 or before 04:00',
+    earned:()=>data.blocks.some(b=>{
+      if(b.kind!=='offline'||!b.startedAt)return false;
+      const h=new Date(b.startedAt).getHours();
+      return h>=23||h<=4;
+    })
+  },
+  {
+    id:'screenfree',
+    title:'A screen-free day',
+    desc:'A full day without screen time!!',
+    hint:'Try one day with an hour offline and zero on screens',
+    earned:()=>hadScreenFreeDay()
+  },
+  {
+    id:'pages500',
+    title:'Five hundred pages',
+    desc:'Read five hundred pages, logged from my own sessions.',
+    hint:'Log five hundred pages across your sessions.',
+    earned:()=>data.blocks.reduce((sum,b)=>sum+(b.pages||0),0)>=500
+  }
+];
+
+function totalMinutes(kind){
+  return data.blocks
+  .filter(b=>b.kind===kind)
+  .reduce((sum,b)=>sum+b.actual,0);
+}
+
+function hadScreenFreeDay(){
+  const today=todayKey();
+  for(let i=0;i<30;i++){
+    const key=addDays(today,-i);
+    if(dayMinutes(key,'offline')>=60 && dayMinutes(key,'screen')===0)return true;
+  }
+  return false;
+}
+
+function checkBadges(){
+  const fresh=[];
+  for(const b of BADGES){
+    if(data.badges[b.id])continue;
+    let ok=false;
+    try{
+      ok=b.earned();
+    }catch(err){
+      ok=false;
+    }
+    if(ok){
+      data.badges[b.id]=todayKey();
+      fresh.push(b);
+    }
+  }
+  if(fresh.length){
+    saveData();
+    showToast('New Honour:'+fresh.map(b=>b.title).join(',')+'.');
+    mascotState('proud');
+  }
+}
+
+function prettyDate(key){
+  return new Date(key+'T00:00:00').toLocaleDateString('en',{day:'numeric',month:'short'});
 }
