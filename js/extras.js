@@ -88,7 +88,6 @@ function deleteGoal(id) {
 
 // ---------- READING PACE ----------
 // pages per hour, worked out from offline blocks where you logged pages.
-// returns null until you have at least 10 minutes of logged reading.
 function readingPace() {
   let pages = 0;
   let minutes = 0;
