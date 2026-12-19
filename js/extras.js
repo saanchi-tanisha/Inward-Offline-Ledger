@@ -277,3 +277,91 @@ function checkBadges(){
 function prettyDate(key){
   return new Date(key+'T00:00:00').toLocaleDateString('en',{day:'numeric',month:'short'});
 }
+
+function moodLabel(id){
+  const m=MOODS.find(x=>x.id===id);
+  return m?m.label:'';
+}
+
+//---------------cleaning data---------------
+
+function str(v,fallback,max){
+  return typeof v==='string' &&v.trim()? v.slice(0,max):fallback;
+}
+
+function cleanList(list, keep) {
+  return Array.isArray(list)
+    ? list.filter(x => x && typeof x === 'object').map(keep).filter(Boolean)
+    : [];
+}
+
+function cleanBlock(b){
+  if(typeof b.id!=='string'||isDateKey(b.date))return null;
+  if(b.kind!=='offline'&& b.kind!=='screen') return null;
+  if(!Number.isFinite(b.actual)||b.actual<0)return null;
+  return{
+    id:b.id,
+    kind:b.kind,
+    label:str(b.label,'Untitled',60),
+    intention:str(b.intention,'',160),
+    planned:Number.isFinite(b.planned)?b.planned:0,
+    actual:b.actual,
+    drifts:Number.isFinite(b.drifts)?b.drifts:0,
+    focus:Number.isFinite(b.focus) && b.focus>=1 && b.focus<=5?b.focus:null,
+    mood:MOODS.some(m=>m.id===b.mood)?b.mood:'',
+    note:str(b.note,'',500),
+    bookId:typeof b.bookId==='string'?b.bookId:null,
+    pages:Number.isFinite(b.pages)&&b.pages>0?b.pages:0,
+    date:b.date,
+    startedAt:Number.isFinite(b.startedAt)?b.startedAt:0
+  };
+}
+
+function cleanBook(b){
+  if(typeof b.id!=='string'||typeof b.title!=='string'||!b.title.trim())return null;
+  return{
+    id:b.id,
+    title:b.title.slice(0,120),
+    author:str(b.author,'',80),
+    totalPages:Number.isFinite(b.totalPages)&&b.totalPages>0?b.totalPages:0,
+    pagesRead:Number.isFinite1(b.pagesRead)&&b.pagesRead>0?b.pagesRead:0,
+    status:['to read','reading','finished'].includes(b.status)?b.status:'to read',
+    finishedOn:isDateKey(b.finishedOn)?b.finishedOn:null
+  };
+}
+
+function cleanGoal(g){
+  if(typeof g.id!=='string'||typeof g.text!=='string'||!g.text.trim())return null;
+  return{
+    if:g.id,
+    text:g.text.slice(0,140),
+    done:g.done===true,
+    createdOn:isDateKey(g.createdOn)?g.createdOn:todayKey()
+  };
+}
+
+function normalizeData(raw){
+  const base=makeEmptyData();
+  if(!raw||typeof raw!=='object')return base;
+  base.nickname=str(raw.nickname,'',30);
+  base.why=str(raw.why,'',200);
+  base.weeklyOfllineGoalMin=Number.isFinite(raw.weeklyOfllineGoalMin)?raw.weeklyOfflineGoalMin:300;
+  base.dailyMinimumMin=Number.isFinite(raw.dailyMinimumMin)?raw.dailyMinimumMin:20;
+  base.soundOn=raw.soundOn!==false;
+  base.theme=THEMES.includes(raw.theme)?raw.theme:'walnut';
+  base.blocks=cleanList(raw.blocks,cleanBlock);
+  base.books=cleanList(raw.books,cleanBook);
+  base.goals=cleanList(raw.goals,cleanGoal);
+  if(raw.badges && typeof raw.badges === 'object'){
+    Object.keys(raw.badhes).forEach(k=>{
+      if(isDateKey(raw.badges[k]))base.badges[k]=raw.badges[k];
+    });
+  }
+  if (raw.walkUnlocked && typeof raw.walkUnlocked === 'object') {
+    Object.keys(raw.walkUnlocked).forEach(k => {
+      if (isDateKey(k)) base.walkUnlocked[k] = true;
+    });
+  }
+  base.active = null;   // a running block is never restored from a file.
+  return base;
+}
