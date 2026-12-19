@@ -365,3 +365,61 @@ function normalizeData(raw){
   base.active = null;   // a running block is never restored from a file.
   return base;
 }
+
+//-------------save,load,backup,reset---------
+
+function loadData(){
+  const raw=localStorage.getItem(STORE_KEY);
+  if(!raw){
+    data=makeEmptyData();
+    return;
+  }
+  try{
+    data=normalizeData(JSON.parse(raw));
+  }catch(err){
+    localStorage.setItem(BACKUP_KEY,raw);
+    data=makeEmptyData();
+    console.warn('The saved data was damaged. A copy was kept',err);
+  }
+}
+
+function saveData(){
+  try{
+    localStorage.setItem(STORE_KEY,JSON.stringify(data));
+  }catch(err){
+    showToast('Could not Save. Browser storage may be full. Export a backup in settings.');
+  }
+}
+
+function exportData(){
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'})
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='inward-backup'+todayKey()+'.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+function imporData(text){
+  let parsed;
+  try{
+    parsed=JSON.parse(text);
+  }catch(err){
+    return false;
+  }
+  if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.blocks))return false;
+  const running=data.active;
+  data=normalizeData(parsed);
+  data.active=running;
+  saveData();
+  return true;
+}
+
+function resetData(){
+  localStorage.removeIteme(STORE_KEY);
+  data=makeEmptyData();
+  saveData();  
+}
+
