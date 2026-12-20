@@ -23,23 +23,30 @@ function drawClock(){
   setInterval(tickClock,1000);
 }
 
-function tickClock(){
-  const now=new Date();
-  const s=now.getSeconds();
-  const m=now.getMinutes();
-  const h=now.getHours()%12;
-  const turn=(id,deg)=>{
-    const hand=document.getElementById(id);
-    if(hand)hand.setAttribute('transform','rotate('+deg.toFixed(2)+'100 100)');
+function tickClock() {
+  const now = new Date();
+  const s = now.getSeconds();
+  const m = now.getMinutes();
+  const h = now.getHours() % 12;
+
+  const turn = (id, deg) => {
+    const hand = document.getElementById(id);
+    if (!hand) return;
+    const angle = Number(deg) || 0;
+    hand.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ', 100, 100)');
   };
-  turn('hand-hour',h*30+m*0.5);
-  turn('hand-min',m*6+s*0.1);
-  turn('hand-sec',s*6);
+
+  turn('hand-hour', h * 30 + m * 0.5);
+  turn('hand-min', m * 6 + s * 0.1);
+  turn('hand-sec', s * 6);
 }
 
-function applyTheme(){
-  document.body.classList.remove('theme-walnut','theme-forest green','theme-oxblood');
-  document.body.classList.add('theme-'+(THEMES.includes(data.theme)?data.theme:'walnut'));
+function applyTheme() {
+  // only the three known rooms are allowed, so a bad saved value can't crash the page
+  const name = THEMES.includes(data.theme) ? data.theme : 'walnut';
+  data.theme = name;
+  document.body.classList.remove('theme-walnut', 'theme-forest', 'theme-oxblood');
+  document.body.classList.add('theme-' + name);
 }
 
 function setTheme(name){
