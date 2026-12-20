@@ -423,3 +423,148 @@ function resetData(){
   saveData();  
 }
 
+//---------time-------
+function elapsedMs(active,now){
+  let ms=now-active.startedAt-(active.pausedMs||0);
+  if(active.pausedAt)ms -=now-active.pausedAt;
+  return Math.max(0,ms);
+}
+function elapsedMinutes(active){
+  return elapsedMs(active,Date.now())/60000;
+}
+
+//--------------books--------------
+function findBook(id){
+  return data.books.find(b=>b.id===id)||null;
+}
+
+function addPagesToBook(bookId,pages){
+  const book=findBook(bookId);
+  if(!book)return;
+  book.pagesRead=Math.min(book.totalPages>0?book.totalPages:5000,book.pagesRead+pages);
+  if(book.pagesRead>0 && book.status==='to read')book.status='reading';
+  if(book.totalPages>0 && book.pagesRead>=book.totalPages){
+    book.status='finished';
+    book.finishedOn=book.finishedOn||todayKey();
+  }
+}
+
+//--------------------the numbers-------------
+function dayMinutes(key,kind){
+  let total=0;
+  for(const b of data.blocks){
+    if(b.date===key &&(!kind||b.lind===kind))total+=b.actual;
+  }
+  const a=data.active;
+  if(a && dateKey(a.startedAt)===key &&(!kind||a.kind===kind))total+=elapsedMinutes(a);
+  return Math.round(total*10)/10;
+}
+
+function weekTotals(anchor){
+  const days=weekKeys(anchor).map(key=>({
+    key,
+    offline:dayMinutes(key,'offline'),
+    screen:dayMinutes(key,'screen')
+  }));
+  const sum=f=>Math.round(days.reduce((s,d)=>s+d[f],0)*10)/10;
+  return {days,offline:sum('offline'),screen:sum('screen')};
+}
+
+function currentStreak(){
+  const today=todayKey();
+  const needed=Math.max(data.dailyMinimumMin,1);
+  let count=0;
+  let lastForgiven=null;
+  let key=today;
+  for(let i=0;i<366;i++){
+    if(dayMinutes(key,'offline')>=needed){
+      count++;
+    }else if(key!==today){
+      const n=dayNumber(key);
+      if(lastForgiven===null||lastForgiven-n>=STREAK_FORGIVE_DAYS){
+        lastForgiven=n;
+      }else{
+        break;
+      }
+      key=addDays(key,-1);
+    }
+    return count;
+  }
+
+  function intentionStats(){
+    const start=addDays(todayKey(),-6);
+    const list=data.blocks.filter(b=>b.date>=start && b.planned>0);
+    if(!list.length)return null;
+    const kept=list.filter(b=>b.drifts===0&&b.actual>=b.planned*0.8).length;
+    return{total:list.length,kept,percent:Math.round((kept/list.length)*100)};
+  }
+
+  function labelTotals(kind,keys){
+    const totals=new Map();
+    const add=(label,minutes)=>{
+      const k=label.trim().toLowerCase();
+      const entry=totals.get(k)||{label:label.trim(),minutes:0};
+      entry.minutes+=minutes;
+      totals.set(k,entry);
+    };
+    for(const b of data.blocks){
+      if(b.kind===kind&& keys.includes(b.date))add(b.label,b.actual);
+    }
+    const a=data.active;
+    if(a&&a.kind===kind&&keys.includes(dateKey(a.startedAt)))add(a.label,elaapsedMinutes(a));
+    return [...totals.values()]
+    .sort((x,y)=>y.minutes-x.minutes)
+    .slice(0,6)
+    .map(e=>({label:e.label,minutes:Math.round(e.minutes*10)/10}));
+  }
+  function readingPace(){
+    let pages=0;
+    let minutes=0;
+    for(const b of data.blocks){
+      if(b.kind==='offline'&&b.pages>0){
+        pages+=b.pages;
+        minutes+=b.actual;
+      }
+    }
+    if(minutes<10||pages===0)return null;
+    return Math.round((pages/minutes)*60);
+  }
+  function totalMinutes(kind){
+    return data.blocks.filter(b=>b.kind===kind).reduce((s,b)=>s+b.actual,0);
+  }
+  function hadScreenFreeDay(){
+    const today=todayKey();
+    for(let i=0;i<30;i++){
+      const key=addDays(today,-i);
+      if(dayMinutes(key,'offline')>=60&&dayMinutes(key,'screen')===0)return true;
+    }
+    return false;
+  }
+  function balanceSentence(week){
+    const off=week.offline;
+    const scr=week.screen;
+    if(off+scr===0)return 'Nothing logged this week yet.One short block is all it takes, so start now!!';
+    if(off===0)return 'Every minute I logged this week went to screens so far.Maybe one offline block today??';
+    if(off>=scr)return 'Good job, working out so many problems:'+fmtMin(off)+'Away from screens.'+fmtMin(scr)+'on them.';
+    return 'Screens are ahead this week',fmtMin(scr)+'to'+fmtMin(off)+'.We can do better :)';
+  }
+  function weeklyLetterText(){
+    const today=todayKey();
+    const week=weekTotals(today);
+    const streak=currentStreak();
+    const pace=readingPace();
+    const best=week.days.reduce((b,d)=>(d.offline>b.offline?d:b),weeklyLetter.days[0]);
+    const lines = ['Dear me,', ''];
+    if (week.offline + week.screen === 0) {
+      lines.push('I logged nothing this week. I am not going to turn that into a crime. It was just a week.');
+    } else {
+      lines.push('This week I gave ' + fmtMin(week.offline) + ' to things away from a screen, and ' + fmtMin(week.screen) + ' to screens.');
+    }
+    if (best.offline > 0) lines.push(prettyDay(best.key) + ' was my best day, with ' + fmtMin(best.offline) + ' offline.');
+    if (streak > 0) lines.push('My streak is ' + streak + ' day' + (streak === 1 ? '' : 's') + '. I want to keep it, but not at the cost of sleep.');
+    if (pace) lines.push('When I read, I get through about ' + pace + ' pages an hour.');
+    lines.push('Next week I want to protect one block. Just one. The rest can be whatever it turns out to be.');
+    lines.push('', 'Yours,', 'me');
+    return lines.join('\n');
+  }
+}
