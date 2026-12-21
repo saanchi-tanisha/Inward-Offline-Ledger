@@ -125,4 +125,34 @@ function copyText(text){
   );
 }
 
-//
+//------------------header and live bar-------------
+function renderHeader(){
+  const hour=new Date().getHours();
+  const part=hour<5?'Still up?':hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+  document.getElementById('greeting').textContent=part+(data.nickname?','+data.nickname:'')+'.';
+  document.getElementById('why').textContent=data.why?'"'+data.why+'"':'';
+}
+
+function renderLiveBar(){
+  const bar=document.getElementById('live-bar');
+  const a= data.active;
+  if(!a){
+    bar.classList.add('hidden');
+    if(mood==='focus'||mood==='alert')setMood('idle',{silent:true,force:true});
+    return;
+  }
+  bar.classList.add('hidden');
+  bar.classList.toggle('is-screen',a.kind==='screen');
+  document.getElementById('live-label').textContent=(a.kind==='offline'?'Offline:':'Screen:')+a.label;
+  document.getElementById('live-pause').textContent=isPaused(a)?'Resume':'Pause';
+  document.getElementById('live-dot').classList.toggle('paused',isPaused(a));
+
+  const box=document.getElementById('checkin');
+  box.classList.toggle('hidden',!checkinOpen);
+  if(checkinOpen){
+    document.getElementById('checkin-text').textContent =
+      'Check-in: ' + Math.floor(elapsedMinutes(a)) + ' minutes in. Still on what you planned?';
+    setMood('alert');
+
+  }
+}
