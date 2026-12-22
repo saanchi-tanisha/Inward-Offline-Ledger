@@ -153,6 +153,144 @@ function renderLiveBar(){
     document.getElementById('checkin-text').textContent =
       'Check-in: ' + Math.floor(elapsedMinutes(a)) + ' minutes in. Still on what you planned?';
     setMood('alert');
-
+  }else if(isPaused(a)){
+    setMood('idle',{silent:true});
+  }else{
+    setMood('focus',{silent:true});
   }
+  updateLiveTime();
+}
+
+function updateLiveTime(){
+  const a=data.active;
+  if(!a)return;
+  document.getElementById('live-time').textContent=formatClock(elapsedMs(a,Date.now()));
+}
+
+// the wrap-up popup. It pauses the clock while I write.
+function openFinsihModal(){
+  const a=data.active;
+  if(!a)return;
+  if(!isPaused(a)){
+    a.pausedAt=Date.now();
+    saveData();
+    renderLiveBar();
+  }
+
+  let focus=null;
+  let pickedMood='';
+  const useBook=a.kind==='offline' && data.books.length>0;
+
+  const ratingBtns=[];
+  const ratingRow=el('div',{class:'rating-row'},[1,2,3,4,5].map(n=>{
+    const b=el('button',{
+      type:'button',
+      class:'rating',
+      text:String(n),
+      onclick:()=>{
+        focus=n;
+        ratingBtns.forEach(x=>x.classList.remove('picked'));
+        b.classList.add('picked');
+      }
+    });
+    ratingBtns.push(b);
+    return b;
+  }));
+  const moodBtns=[];
+  const moodRow=el('div',{class:'chips'},MOODS.map(m=>{
+    const b=el('button',{
+      type:'button',
+      class:'chip',
+      text=m.label,
+      onclick:()=>{
+        pickedMood=m.id;
+        moodBtns.forEach(x=>x.classList.remove('picked'));
+        b.classList.add('picked');
+      }
+    });
+    moodBtns.push(b);
+    return b;
+  }));
+
+  const bookSelect=el('select',null,
+    el('option',{value:'',text:'No book'}),
+    data.books.map(b=>el('option',{value:b.id, text:b.title,selected:b.id===a.bookId})));
+  const pagesInput=el('input',{type:'number',min:0,max:5000,value:0});
+  const noteInput=el('textarea',{
+    rows:3;
+    maxlength:500;
+    placeholder:a.kind==='offline'?'What stuck with me?':'What got in the way/ what helped?'
+  });
+  const finishErr=el('p',{class:'error'});
+
+  const saveBtn=el('button',{
+    type:'button',
+    class:'primary',
+    text:'Keep this one',
+    onclick:()=>{
+      if(focus===null){
+        finishErr.textContent='Give it a number first,from one to five.';
+        return;
+      }
+      const bookId=useBook && bookSelect.value?bookSelect.value:null;
+      const block=commitActive({
+        focus,
+        mood:pickedMood,
+        note:noteInput.value.trim().slice(0,500),
+        bookId,
+        pages:bookId?clampInt(pagesInput.value,0,5000):0
+      });
+      closeModal();
+      renderLiveBar();
+      renderView();
+      if(block){
+        confetti();
+        setMood('proud');
+        showToast('Savd. That is'+fmtMin(block.actual)+'of my own time.');
+      }
+    }
+  });
+  const keepBtn=el('button',{
+    type:'button',
+    text:'Not yet, keep going',
+    onclick;:()=>{
+      if(data.active && isPaused(data.active)) togglePause();
+      closeModal();
+      renderLiveBar();
+    }
+  });
+
+  const discardBtn=el('button',{
+    type:'button',
+    class:'danger',
+    text:'Throw it away',
+    onclick:()=>{
+      if(!confirm('Throw this one away? It will not be saved.'))return;
+      discardActive();
+      closeModal();
+      renderLiveBar();
+      renderView();
+      setMood('idle',{silent:true, force:true});
+      showToast('Thrown away. Nothing lost but the minutes');
+    }
+  });
+
+  openModal(el('div', null,
+    el('h2', { text: 'Wrapping up: ' + a.label }),
+    el('p', { text: 'I worked for ' + fmtMin(elapsedMinutes(a)) + '. I planned ' + (a.planned || 0) + ' minutes.' }),
+    el('p', { class: 'muted', text: 'Drift marks in this one: ' + a.drifts }),
+    el('p', { class: 'field', text: a.kind === 'offline'
+      ? 'How much was I really in it? (1 = barely, 5 = fully)'
+      : 'Did I stay on what I planned? (1 = drifted all the way, 5 = never drifted)' }),
+    ratingRow,
+    el('p', { class: 'field', text: 'How was I feeling during it?' }),
+    moodRow,
+    useBook ? el('div', { class: 'field' },
+      el('label', null, 'Which book was it?'),
+      bookSelect,
+      el('label', null, 'Pages I read'),
+      pagesInput) : null,
+    el('label', { class: 'field' }, 'Anything worth remembering? (optional)', noteInput),
+    finishErr,
+    el('div', { class: 'row' }, saveBtn, keepBtn, discardBtn)));
 }
