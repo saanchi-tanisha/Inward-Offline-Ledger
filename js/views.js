@@ -326,3 +326,128 @@ function renderView() {
   view.replaceChildren(build());
 }
 
+function headline(off,scr){
+  if(off+scr===0)return 'A blank page so far.';
+  if(off===0)return 'Screens only, so far.';
+  if(off>=scr) return 'Good.Offline is ahead today';
+  return 'Screens are winning today. You can do better!'
+}
+
+//------------TODAY-----------
+function renderToday(){
+  const today=todayKey();
+  const off=dayMinutes(today,'offline');
+  const scr=dayMinutes(today,'screen');
+  const week=weekTotals(today);
+  const keys=weekKeys(today);
+  const dayIndex=Math.abs(dayNumber(today)) % QUOTES.length;
+
+  return el('div',{class:'grid'},
+    el('div',{class:'card w-8'},
+      el('p',{class:'kicker-s',text:'TODAY'}),
+      el('h2', { text: headline(off, scr) }),
+      el('div', { class: 'two-up' },
+        statBlock(fmtMin(off),'away from screens','teal-t'),
+        statBlock(fmtMin(scr),'on screens','plum-t')),
+      splitBar(off,scr),
+      el('p',{class:'note',text:off+scr===0
+        ?'Nothing yet. Small starts count.'
+        :off>=scr
+          ?'Offline time is leading. Keep it moving.'
+          :'Screens are ahead. One small offline choice will help.'}),
+    fernCard(week.offline, data.weeklyOfflineGoalMin),
+    quickFocusCard(),
+    streakCard(),
+    goalCard(week.offline),
+    labelCard('Where my offline time went', labelTotals('offline', keys), 'teal'),
+    labelCard('Where my screen time went', labelTotals('screen', keys), 'plum'),
+    el('div', { class: 'card dark w-4' },
+      el('p', { class: 'kicker-s', text: 'A THOUGHT' }),
+      el('p', { class: 'quote', text: QUOTES[dayIndex] })),
+    el('div', { class: 'card dark w-4' },
+      el('h3', { text: 'Paper copy' }),
+      el('p', { class: 'muted', text: 'Print this week and stick it on the wall. It looks better than it sounds.' }),
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport }))));
+}
+
+function fernSvg(stage) {
+  const pot = '<path d="M38 100 L82 100 L78 116 L42 116 Z" fill="#8b5cf6" stroke="#1d1a2e" stroke-width="2"></path>';
+  let body = '';
+  if (stage === 0) {
+    body = '<ellipse cx="60" cy="98" rx="7" ry="4" fill="#ffe16b" stroke="#1d1a2e" stroke-width="1"></ellipse>';
+  } else if (stage === 1) {
+    body = '<path d="M60 100 Q61 92 60 84" stroke="#1f8a7e" stroke-width="3.5" fill="none"></path>'
+      + '<path d="M60 88 Q48 84 46 72 Q58 74 60 88 Z" fill="#2ec4b6"></path>';
+  } else if (stage === 2) {
+    body = '<path d="M60 100 Q62 80 60 58" stroke="#1f8a7e" stroke-width="3.5" fill="none"></path>'
+      + '<path d="M60 80 Q44 76 40 60 Q56 62 60 80 Z" fill="#2ec4b6"></path>'
+      + '<path d="M60 66 Q76 62 80 46 Q64 48 60 66 Z" fill="#7df9c4"></path>';
+  } else {
+    body = '<path d="M60 100 Q62 70 60 34" stroke="#1f8a7e" stroke-width="3.5" fill="none"></path>'
+      + '<path d="M60 84 Q44 80 40 64 Q56 66 60 84 Z" fill="#2ec4b6"></path>'
+      + '<path d="M60 70 Q76 66 80 50 Q64 52 60 70 Z" fill="#7df9c4"></path>'
+      + '<path d="M60 56 Q44 52 40 36 Q54 38 60 56 Z" fill="#1f8a7e"></path>'
+      + '<path d="M60 48 Q76 44 80 28 Q66 30 60 48 Z" fill="#1f8a7e"></path>'
+      + '<circle cx="60" cy="24" r="9" fill="#ff8fc7" stroke="#1d1a2e" stroke-width="1.5"></circle>'
+      + '<circle cx="60" cy="24" r="3" fill="#ffe16b"></circle>';
+  }
+  return '<svg viewBox="0 0 120 120" aria-hidden="true">' + pot + body + '</svg>';
+}
+
+function fernCard(offline, goalMin) {
+  const goal = goalMin > 0 ? goalMin : 300;
+  const pct = offline / goal;
+  const stage = pct >= 1 ? 3 : pct >= 0.6 ? 2 : pct >= 0.25 ? 1 : 0;
+  const names = ['a seed', 'a sprout', 'getting leafy', 'in flower'];
+  const holder = el('div', { class: 'fern' });
+  holder.innerHTML = fernSvg(stage);
+  return el('div', { class: 'card w-4' },
+    el('p', { class: 'kicker-s', text: 'MY FERN' }),
+    holder,
+    el('p', { class: 'center', text: 'It is ' + names[stage] + ', with ' + fmtMin(offline) + ' offline this week.' }),
+    el('p', { class: 'muted center', text: 'It grows when I am away from screens. Screens do not kill it. They just slow it down.' }));
+}
+
+function quickFocusCard(){
+  const make=min=>el('button',{
+    type:'button',
+    class:'teal',
+    text:min+'min',
+    onclick:()=>{
+      if(data.active){
+        showToast('A block is already running. Finish it first.');
+        return;
+      }
+      const started=startBlock({kind:'offline',label:'Focus session',planned:min, intention:'',bookId:null});
+      if(started){
+        setMood('happy');
+        switchTab('today');
+      }
+    }
+  });
+  return el('div',{class:'card w-4'},
+    el('h3',{text:'Quick focus'}),
+    el('p',{class:'muted',text:'One tap. Offline. Nothing to set up. '}),
+    el('div',{class:'row'},make(15),make(25),make(45))
+  );
+}
+
+function streakCard(){
+  const today=todayKey();
+  const needed=Math.max(data.dailyMinimumMin,1);
+  const dots=[];
+  for(let i=6;i>=0;i--){
+    const key=addDays(today,-i);
+    const hit=dayMinutes(key,'offline')>=needed;
+    dots.push(el('span',{
+      class:(hit?'on':'')+(i===0?'today':''),
+      title:prettyDat(key)+(hit?':hit it':':not yet')
+    }));
+  }
+
+  const streak=currentStreak();
+  return el('div',{class:'card w-4'},
+    el('h3',{text:'My Streak'}),
+    el('p',{class:'big-streak'})
+  )
+}
