@@ -367,7 +367,7 @@ function renderToday(){
     el('div', { class: 'card dark w-4' },
       el('h3', { text: 'Paper copy' }),
       el('p', { class: 'muted', text: 'Print this week and stick it on the wall. It looks better than it sounds.' }),
-      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport }))));
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport })))));
 }
 
 function fernSvg(stage) {
@@ -445,9 +445,322 @@ function streakCard(){
     }));
   }
 
-  const streak=currentStreak();
-  return el('div',{class:'card w-4'},
-    el('h3',{text:'My Streak'}),
-    el('p',{class:'big-streak'})
-  )
+  const streak = currentStreak();
+  return el('div', { class: 'card w-4' },
+    el('h3', { text: 'My streak' }),
+    el('p', { class: 'big-streak', text: String(streak) }),
+    el('p', { text: streak === 1 ? 'day in a row' : 'days in a row' }),
+    el('div', { class: 'dots' }, dots),
+    el('p', { class: 'muted', text: 'A filled dot means I hit ' + data.dailyMinimumMin + ' offline minutes that day. One miss a week is forgiven.' }));
 }
+
+function goalCard(offline) {
+  const goal = data.weeklyOfflineGoalMin;
+  return el('div', { class: 'card w-4' },
+    el('h3', { text: 'Weekly offline goal' }),
+    goal > 0
+      ? el('div', null,
+          progressBar((offline / goal) * 100, 'teal'),
+          el('p', { class: 'muted', text: fmtMin(offline) + ' of ' + fmtMin(goal) + ' so far. I am not racing anyone.' }))
+      : el('p', { class: 'muted', text: 'No goal yet. Set one in Settings when I feel like it.' }));
+}
+
+function labelCard(title,items,cls){
+  return el('div',{class:'card w-6'},el('h3',{text:title}),labelList(items,cls));
+}
+
+//--------------WEEKLY(report and letter)-----------------
+function renderWeekly(){
+  const today=todayKey();
+  const week=weekTotals(today);
+  const goal=Math.max(data.weeklyOfflineGoalMin,1);
+  const keys=weekKeys(today);
+  const streak=currentStreak();
+  const intent=intentionStats();
+  const finished=data.books.filter(b=>b.status==='finished').length;
+  const unlocked=!!data.walkUnlocked[keys[0]];
+
+  return el('div', { class: 'grid' },
+    el('div', { class: 'card w-12' },
+      el('p', { class: 'kicker-s', text: 'THIS WEEK' }),
+      el('h2', { text: 'My week, in plain numbers' }),
+      el('p', { text: balanceSentence(week) })),
+    walkCard(week, goal),
+    el('div', { class: 'card w-6' },
+      el('h3', { text: 'Progress' }),
+      barRow('Offline goal', (week.offline / goal) * 100, fmtMin(week.offline) + ' of ' + fmtMin(goal), 'teal'),
+      barRow('Keep your word', intent ? intent.percent : 0,
+        intent ? intent.kept + ' of ' + intent.total + ' planned blocks' : 'nothing planned yet', 'teal'),
+      barRow('Streak', Math.min(100, (streak / 7) * 100), streak + ' day' + (streak === 1 ? '' : 's'), 'plum'),
+      barRow('Books finished', data.books.length ? (finished / data.books.length) * 100 : 0,
+        finished + ' of ' + data.books.length + ' on the shelf', 'plum')),
+    el('div', { class: 'card w-6' },
+      el('h3', { text: 'Each day' }),
+      weekChart(week),
+      el('p', { class: 'muted', text: 'Teal is offline. Plum is screens.' })),
+    el('div', { class: 'card w-6' },
+      el('h3', { text: 'Offline, by what I did' }),
+      labelList(labelTotals('offline', keys), 'teal')),
+    el('div', { class: 'card w-6' },
+      el('h3', { text: 'Screens, by what I did' }),
+      labelList(labelTotals('screen', keys), 'plum')),
+    letterCard(unlocked),
+    el('div', { class: 'card dark w-12 center' },
+      el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport })));
+}
+
+function walkCard(week,goal){
+  const pct=Math.min(100,Math.round((week.offline/goal)*100));
+  const left=Math.max(0,goal-week.offline);
+  const walker=buildPenguin(92,'walker walking');
+  walker.style.left='0px';
+  
+  const track = el('div', { class: 'track' },
+    el('div', { class: 'track-line' }),
+    el('div', { class: 'track-fill', style: 'width:' + pct + '%' }),
+    el('span', { class: 'track-start', text: 'the entrance' }),
+    el('span', { class: 'track-end', text: 'the cabin' }),
+    walker);
+
+  //Penguin walk movement shown.
+  setTimeout(()=>{
+    walker.style.left='calc('+(pct/100)+'*(100%-92px))';
+    setTimeout(()=>walker.classList.remove('walking'),1500);
+  },120);
+
+  return el('div', { class: 'card w-12' },
+    el('p', { class: 'kicker-s', text: 'THE LONG WALK' }),
+    el('h2', { text: pct >= 100 ? 'We made it to the cabin.' : 'Walking to the cabin' }),
+    el('p', { class: 'muted', text: pct >= 100
+      ? 'Every offline minute I added this week walked him a little further.'
+      : fmtMin(left) + ' more offline and the penguin reaches the cabin. Then the letter opens.' }),
+    track);
+}
+
+function weekChart(week) {
+  const max = Math.max(60, ...week.days.map(d => d.offline + d.screen));
+  return el('div', { class: 'week' }, week.days.map(d => {
+    const off = (d.offline / max) * 170;
+    const scr = (d.screen / max) * 170;
+    return el('div', {
+      class: 'day',
+      title: shortDay(d.key) + ': ' + fmtMin(d.offline) + ' offline, ' + fmtMin(d.screen) + ' on screens'
+    },
+      el('div', { class: 'stack-col' },
+        el('div', { class: 'seg screen-seg', style: 'height:' + scr.toFixed(1) + 'px' }),
+        el('div', { class: 'seg offline-seg', style: 'height:' + off.toFixed(1) + 'px' })),
+      el('span', { class: 'day-name', text: shortDay(d.key) }));
+  }));
+}
+
+function letterCard(unlocked){
+  if(!unlocked){
+    return el('div',{class:'card w-12'},
+      el('h3',{text:'The letter to myself'}),
+      el('p',{class:'muted',text:'It arrives when the penguin reaches the cabin.'})
+    );
+  }
+  const text=weeklyLetterText();
+  return el('div',{class:'card w-12'},
+    el('h3',{text:'The letter to myself'}),
+    el('p',{class:'muted',text:'Written from this weeks status. Read it on Sunday.'}),
+    el('div',{class:'letter',text:text}),
+    el('div',{class:'row'},el('button',{type:'button',text:'Copy the letter',onclick:()=>copyText(text)}))
+  );
+}
+
+//----------START A BLOCK--------------
+function renderLog(){
+  const errorLine=el('p',{class:'error'});
+  if(data.active)errorLine.textContent="A block is already running.Finish it first.";
+
+  const bookSelect=el('select',null,
+    el('option',{value:'',text:'No book'}),
+    data.books.map(b=>('option',{value:b.id,text:b.title}))
+  );
+  const bookRow=el('label',{class:'field'},'Book',bookSelect);
+
+  const kindHint = el('p', { class: 'muted', text: 'Offline time just gets counted. Nothing is judged.' });
+  const kindSelect = el('select', {
+    onchange: () => {
+      const offline = kindSelect.value === 'offline';
+      bookRow.classList.toggle('hidden', !offline);
+      kindHint.textContent = offline
+        ? 'Offline time just gets counted. Nothing is judged.'
+        : 'Screen blocks check in with me every 20 minutes. Nothing is blocked. That part is on me.';
+    }
+  },
+    el('option', { value: 'offline', text: 'Offline (a book, notes, practice, a walk)' }),
+    el('option', { value: 'screen', text: 'Screen (online study, videos, anything on a device)' }));
+
+    const labelInput = el('input', { type: 'text', maxlength: 60, placeholder: 'e.g. Chemistry chapter 4, a walk' });
+    const plannedInput = el('input', { type: 'number', min: 1, max: 480, value: 25 });
+    const intentionInput = el('textarea', { rows: 2, maxlength: 160, placeholder: 'What do I actually want out of this?' });
+
+
+    const startBtn=el('button',{
+      type:'button',
+      class:'primary',
+      text:'Start it',
+      onclick:()=>{
+        errorLine.textContent='';
+        const label=labelInput.value.trim();
+        const planned=Math.floor(Number(plannedInput.value));
+        const kind=kindSelect.value;
+        if(!label){
+          errorLine.textContent='Give it a short name.';
+          return;
+        }
+        if(!Number.isFinite(planned)||planned<1||planned>480){
+          errorLine.textContent='Planned time has to be between 1 and 480 minutes.';
+          return;
+        }
+        const started=startBlock({
+          kind,
+          label,
+          planned,
+          intention:intentionInput.value.trim(),
+          bookId:kind==='offline'&&bookSelect.value?bookSelect.value:null
+        });
+        if(started){
+          setMood('happy');
+          switchTab('today');
+        }
+      }
+    });
+
+    return el('div',{class:'grid'},
+      el('div',{class:'card w-8'},
+        el('h2',{text:'Start something'}),
+        el('p',{class:'muted',text:'The app tracks time, so give it a name.'}),
+        el('label', { class: 'field' }, 'What kind of time is this?', kindSelect),
+      kindHint,
+      el('label', { class: 'field' }, 'What is it called?', labelInput),
+      el('label', { class: 'field' }, 'How long do I plan it? (minutes)', plannedInput),
+      el('label', { class: 'field' }, 'What do I want from it?', intentionInput),
+      bookRow,
+      errorLine,
+      el('div', { class: 'row' }, startBtn)),
+    el('div', { class: 'card dark w-4' },
+      el('h3', { text: 'How this works' }),
+      el('p', { text: 'Offline blocks just count. Screen blocks ask me if I am still on my plan, every 20 minutes.' }),
+      el('p', { text: 'Nothing gets locked. I must stay honest to myself.' }),
+      el('p', { class: 'note', text: 'Start small. Ten minutes counts.' })));
+}
+
+//--------------BOOKS------------
+function renderBooks() {
+  const titleInput = el('input', { type: 'text', maxlength: 120, placeholder: 'Book title' });
+  const authorInput = el('input', { type: 'text', maxlength: 80, placeholder: 'Author (optional)' });
+  const pagesInput = el('input', { type: 'number', min: 0, max: 5000, placeholder: 'Total pages (optional)' });
+  const err = el('p', { class: 'error' });
+
+  const addBtn=el('button',{
+    type:'button',
+    class:'primary',
+    text:'Put it on shelf',
+    onclick:()=>{
+      const title=titleInput.value.trim();
+      if(!title){
+        err.textContent='A book needs a title.';
+        return;
+      }
+      data.books.push({
+        id:newId(),
+        title:title.slice(0,120),
+        author:authorInput.value.trim().slice(0,80),
+        totalPages:clampInt(pagesInput.value,0,5000),
+        pagesRead:0,
+        status:'to read',
+        finishedOn:null
+      });
+      saveData();
+      renderView();
+    }
+  });
+
+  const pace = readingPace();
+  const shelf = data.books.length
+    ? data.books.map(bookCard)
+    : el('p', { class: 'muted', text: 'The shelf is empty. Add the one sitting on my desk right now.' });
+
+  return el('div', { class: 'grid' },
+    el('div', { class: 'card w-4' },
+      el('h2', { text: 'Add a book' }),
+      el('label', { class: 'field' }, 'Title', titleInput),
+      el('label', { class: 'field' }, 'Author', authorInput),
+      el('label', { class: 'field' }, 'Total pages', pagesInput),
+      err,
+      el('div', { class: 'row' }, addBtn)),
+    el('div', { class: 'card w-8' },
+      el('h2', { text: 'My shelf' }),
+      shelf),
+    el('div', { class: 'card dark w-12' },
+      el('h3', { text: 'My reading pace' }),
+      el('p', { text: pace
+        ? 'I read about ' + pace + ' pages an hour, on average. '
+        : 'Log some reading with a book attached. I will complete on my own pace.' })));
+}
+
+function bookCard(book) {
+  const pct = book.totalPages > 0 ? (book.pagesRead / book.totalPages) * 100 : 0;
+  const pageNote = book.totalPages > 0
+    ? book.pagesRead + ' of ' + book.totalPages + ' pages (' + Math.round(pct) + '%)'
+    : book.pagesRead + ' pages read (total unknown)';
+
+  const statusSelect = el('select', {
+    onchange: () => {
+      book.status = statusSelect.value;
+      book.finishedOn = book.status === 'finished' ? todayKey() : null;
+      saveData();
+      renderView();
+    }
+  }, ['to read', 'reading', 'finished'].map(s => el('option', { value: s, text: s, selected: s === book.status })));
+
+  const pagesInput=el('input',{type:'number',min:0,max:5000,value:book.pagesRead,class:'small'});
+
+  const updateBtn=el('button',{
+    type:'button',
+    class:'small',
+    text:'Update pages',
+    onclick:()=>{
+      book.pagesRead=clampInt(pagesInput.value,0,5000);
+      if(book.totalPages>0 && book.pagesRead>=book.totalPages){
+        book.status='finished';
+        book.finishedOn=book.finishedOn||todayKey();
+      }else if(book.pagesRead>0 && book.status==='to read'){
+        book.status='reading';
+      }
+      saveData();
+      renderView();
+    }
+  });
+
+  const deleteBtn=el('button',{
+    type:'button',
+    class:'danger small',
+    text:'Remove',
+    onclick:()=>{
+      if(!confirm('Take "'+book.title+ '" off the shelf? My past sessions stay in the journal.'))return;
+      data.books=data.books.filter(b=>b.id!==book.id);
+      data.blocks.forEach(b=>{if(b.bookId===book.id)b.bookId=null;});
+      saveData();
+      renderView();
+    }
+  });
+
+  return el('div', { class: 'book' },
+    el('div', { class: 'book-top' },
+      el('div', null,
+        el('strong', { text: book.title }),
+        book.author ? el('span', { class: 'muted', text: ' by ' + book.author }) : null)),
+    progressBar(pct, 'teal'),
+    el('p', { class: 'muted', text: pageNote }),
+    el('div', { class: 'row' },
+      statusSelect,
+      el('label', { class: 'inline' }, 'Pages read:', pagesInput),
+      updateBtn,
+      deleteBtn));
+}
+
+
