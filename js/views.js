@@ -1,3 +1,8 @@
+// ============================================================
+// views.js: every screen Inward draws
+// Text I type is always added as plain text, never as raw HTML.
+// ============================================================
+
 let currentTab = 'today';
 let journalFilter = 'all';
 let toastTimer = null;
@@ -296,34 +301,28 @@ function openFinishModal() {
     el('div', { class: 'row' }, saveBtn, keepBtn, discardBtn)));
 }
 
-//---------------tabs-------------
-function switchTab(name){
-  currentTab=name;
-  document.querySelectorAll('.tab').forEach(btn=>{
-    btn.classList.toggle('active',btn.dataset.tab===name);
+// ---------- tabs ----------
+function switchTab(name) {
+  currentTab = name;
+  document.querySelectorAll('.tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.tab === name);
   });
   renderView();
 }
 
-function renderView(){
-  const view=document.getElementById('view');
-  const builders={
-    today:renderToday,
-    log:renderLog,
-    weekly:renderWeekly,
-    books:renderBooks,
-    journal:renderJournal,
-    goals:renderGoals,
-    honours:renderHonours,
-    settings:renderSettings,
+function renderView() {
+  const view = document.getElementById('view');
+  const builders = {
+    today: renderToday,
+    log: renderLog,
+    weekly: renderWeekly,
+    books: renderBooks,
+    journal: renderJournal,
+    goals: renderGoals,
+    honours: renderHonours,
+    settings: renderSettings
   };
-  const build= builders[currentTab]||renderToday;
+  const build = builders[currentTab] || renderToday;
   view.replaceChildren(build());
 }
 
-function headline(off,scr){
-  if(off+scr===0)return 'A blank page so far.';
-  if(off===0) return 'Screens only, so far.';
-  if(off>=scr) return 'Good.Offline is ahead today.';
-  return 'Screens are winning today....';
-}
