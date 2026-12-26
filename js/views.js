@@ -763,4 +763,144 @@ function bookCard(book) {
       deleteBtn));
 }
 
+//---------------JOURNAL-----------------
+function renderJournal(){
+  const filter=el('select',{
+    onchange:()=>{
+      journalFilter=filter.value;
+      renderView();
+    }
+  },[['all','Everything'],['offline','Offline only'],['screen','Screen only']].map(([v,t])=>
+  el('option',{value:v,text:t,selected:v===journalFilter})));
 
+  const items=data.blocks
+  .filter(b=>journalFilter==='all'||b.kind===journalFilter)
+  .sort((a,b)=>b.startedAt-a.startedAt)
+  .slice(0,60);
+
+  return el('div',{class:'grid'},
+    el('div',{class:'card w-12'},
+      el('h2',{text:'My journal'}),
+      el('p',{class:'muted',text:'Every block I logged, newest first.'}),
+      el('label',{class:'field'},'Show')
+    ),
+    items.length
+      ?items.map(journalEntry)
+      : el('div', { class: 'card w-12' }, el('p', { class: 'muted', text: 'Nothing here yet. That is what the Start tab is for.' })));
+}
+
+function journalEntry(b){
+  const book=b.bookId?findBook(b.bookId):null;
+  const when=b.startedAt
+    ?new Date(b.startedAt).toLocaleString([],{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+    :b.date;
+  
+  const deleteBtn=el('button',{
+    type:'button',
+    class:'danger small',
+    text:'Delete',
+    onclick:()=>{
+      if(!confirm('Delete this one? It cannot be undone.'))return;
+      if(book && b.pages>0)book.pagesRead=Math.max(0,book.pagesRead-b.pages);
+      data.blocks=data.blocks.filter(x=>x.id!==b.id);
+      saveData();
+      renderView();
+    }
+  });
+
+  const details = 'Worked ' + fmtMin(b.actual)
+    + (b.planned ? ' (planned ' + b.planned + ' min)' : '')
+    + (b.focus ? ' · rated ' + b.focus + '/5' : '')
+    + (b.mood ? ' · felt ' + moodLabel(b.mood) : '')
+    + (b.drifts ? ' · drifted ' + b.drifts + ' time' + (b.drifts === 1 ? '' : 's') : '');
+
+  return el('div',{class:'card w-6 entry'+b.kind},
+    el('div',{class:'entry-top'},
+      el('div',null,
+        el('span',{class:'badge'+b.kind,text:b.kind==='offline'?'Offline':'Screen'}),
+        el('strong',{text:b.label})),
+      el('span',{class:'muted',text:when})
+    ),
+    el('p',{text:details}),
+    b.intention?el('p',{class:'muted',text:'I wanted:'+b.intention}):null,
+    book?el('p',{class:'muted',text:'Book:'+book.title+(b.pages?'.'+b.pages+'pages':'')}):null,
+    b.note?el('blockquote',{text:b.note}):null,
+    el('div',{class:'row'},deleteBtn);
+}
+
+// ---------- GOALS ----------
+function renderGoals() {
+  const input = el('input', { type: 'text', maxlength: 140, placeholder: 'something I actually want to do this month' });
+  const err = el('p', { class: 'error' });
+
+  const addBtn = el('button', {
+    type: 'button',
+    class: 'primary',
+    text: 'Add it',
+    onclick: () => {
+      if (!addGoal(input.value)) {
+        err.textContent = 'Write something first. Even a small thing counts.';
+        return;
+      }
+      renderView();
+    }
+  });
+
+  const doneCount = data.goals.filter(g => g.done).length;
+  const list = data.goals.length
+    ? data.goals.map(g => el('div', { class: 'goal' + (g.done ? ' done' : '') },
+        el('input', {
+          type: 'checkbox',
+          checked: g.done,
+          onchange: () => {
+            toggleGoal(g.id);
+            renderView();
+          }
+        }),
+        el('span', { class: 'goal-text', text: g.text }),
+        el('button', {
+          type: 'button',
+          class: 'danger small',
+          text: 'Remove',
+          onclick: () => {
+            if (!confirm('Remove this one?')) return;
+            deleteGoal(g.id);
+            renderView();
+          }
+        })))
+    : el('p', { class: 'muted', text: 'No goals yet. Write one small thing you want to do.' });
+
+  return el('div', { class: 'grid' },
+    el('div', { class: 'card w-6' },
+      el('h2', { text: 'Things I want to do' }),
+      el('p', { class: 'muted', text: 'Not homework. Generic things I would like to get done.' }),
+      el('label', { class: 'field' }, 'Add one', input),
+      err,
+      el('div', { class: 'row' }, addBtn)),
+    el('div', { class: 'card w-6' },
+      el('h2', { text: 'On the list' }),
+      el('p', { class: 'muted', text: doneCount + ' of ' + data.goals.length + ' done' }),
+      list));
+}
+
+//---------------HONOURS--------------
+function heatmapCard(){
+  const today=todayKey();
+  const end=weekKeys(today)[6];
+  const start=addDays(end,-(7*26-1));
+  const cells=[];
+  let total=0;
+  for(let i=0;i<7*26;i++){
+    const key=addDays(start,i);
+    const mins=dayMinutes(key,'offline');
+    total+=mins;
+    const lv=mins<=0?0:mins<30?1:mins<60?2:mins<120?3:4;
+    cells.push(el('div',{class:'hm lv'+lv,title:prettyDate(key)+':'+fmtMin(mins)+'offline'}));
+  }
+
+  return el('div',{class:'card w-12'},
+    el('h2',{text:'Six months, a square a day to go'}),
+    el('p',{class:'muted',text:'THe grades are going up, so is the code.'})
+
+  )
+}
