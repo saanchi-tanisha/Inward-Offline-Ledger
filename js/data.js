@@ -1,9 +1,3 @@
-// ============================================================
-// data.js: the memory of Inward
-// Saving, loading, the numbers, the letter, the Long Walk, honours,
-// goals, moods and quotes. Everything stays in this browser (localStorage).
-// ============================================================
-
 const STORE_KEY = 'inward-ledger-v2';
 const BACKUP_KEY = 'inward-ledger-backup-v2';
 const CHECKIN_EVERY_MIN = 20;
@@ -25,8 +19,7 @@ const QUOTES = [
   'A page I chose to read counts for more than I think.',
   'I do not have to be fast. I just have to come back.',
   'Notice the time, then decide what it is for.',
-  'The screen will still be there in twenty minutes.',
-  'Small, honest hours are still hours.',
+  'The screens will still be there in twenty minutes.',
   'Put the phone face down. The book is patient.',
   'Being bored is where my best ideas usually start.'
 ];

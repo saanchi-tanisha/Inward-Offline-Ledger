@@ -1,4 +1,3 @@
-// one missed day is forgiven every 7 days
 const STREAK_FORGIVE_DAYS = 7;
 
 function fmtMin(min) {
@@ -8,7 +7,7 @@ function fmtMin(min) {
   return (value / 60).toFixed(1) + ' h';
 }
 
-// how many milliseconds the running block has counted so far (pauses don't count)
+// the milliseconds the running block has counted so far (paused time doesn't count)
 function elapsedMs(active, now) {
   let ms = now - active.startedAt - (active.pausedMs || 0);
   if (active.pausedAt) ms -= now - active.pausedAt;
@@ -31,7 +30,6 @@ function dayMinutes(key, kind) {
   return Math.round(total * 10) / 10;
 }
 
-// the offline and screen totals for every day of the week, plus the week totals
 function weekTotals(anchorKey) {
   const days = weekKeys(anchorKey).map(key => ({
     key,
@@ -42,12 +40,11 @@ function weekTotals(anchorKey) {
   return { days, offline: sum('offline'), screen: sum('screen') };
 }
 
-// how many days in a row you hit your offline minimum.
 function currentStreak() {
   const today = todayKey();
   const needed = Math.max(data.dailyMinimumMin, 1);
   let count = 0;
-  let lastForgiven = null;  
+  let lastForgiven = null;
   let key = today;
 
   for (let i = 0; i < 366; i++) {
@@ -66,6 +63,7 @@ function currentStreak() {
   return count;
 }
 
+// "did I keep my word?" over the last 7 days.
 function intentionStats() {
   const start = addDays(todayKey(), -6);
   const list = data.blocks.filter(b => b.date >= start && b.planned > 0);
@@ -78,7 +76,7 @@ function intentionStats() {
   };
 }
 
-// the top 5 things you spent time on (by the label you typed), for one kind of time
+// the top 5 things the time went into, by the label you typed
 function labelTotals(kind, keys) {
   const totals = new Map();
 
@@ -108,13 +106,13 @@ function balanceSentence(week) {
   const scr = week.screen;
 
   if (off + scr === 0) {
-    return 'Nothing logged this week yet. One short offline block is enough to start.';
+    return 'Nothing logged this week yet. That is fine. One short block is all it takes to start.';
   }
   if (off === 0) {
-    return 'So far every logged minute this week was screen time. Try one offline block today.';
+    return 'Every minute I logged this week was on a screen so far. Maybe one offline block today?';
   }
   if (off >= scr) {
-    return 'This week you spent ' + fmtMin(off) + ' offline and ' + fmtMin(scr) + ' on screens. Offline time is leading.';
+    return 'Offline is winning this week: ' + fmtMin(off) + ' away from screens, ' + fmtMin(scr) + ' on them.';
   }
-  return 'This week you spent ' + fmtMin(scr) + ' on screens and ' + fmtMin(off) + ' offline. Screens are ahead. Get on track.';
+  return 'Screens are ahead this week, ' + fmtMin(scr) + ' to ' + fmtMin(off) + '. I am not judging. Just noticing.';
 }

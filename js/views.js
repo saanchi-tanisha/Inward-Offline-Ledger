@@ -1,8 +1,3 @@
-// ============================================================
-// views.js: every screen Inward draws
-// Text I type is always added as plain text, never as raw HTML.
-// ============================================================
-
 let currentTab = 'today';
 let journalFilter = 'all';
 let toastTimer = null;
@@ -171,7 +166,7 @@ function updateLiveTime() {
   document.getElementById('live-time').textContent = formatClock(elapsedMs(a, Date.now()));
 }
 
-// the wrap-up popup. it pauses the clock while I write, so the time stays honest.
+// the wrap-up popup. 
 function openFinishModal() {
   const a = data.active;
   if (!a) return;
@@ -333,28 +328,26 @@ function headline(off,scr){
   return 'Screens are winning today. You can do better!'
 }
 
-//------------TODAY-----------
-function renderToday(){
-  const today=todayKey();
-  const off=dayMinutes(today,'offline');
-  const scr=dayMinutes(today,'screen');
-  const week=weekTotals(today);
-  const keys=weekKeys(today);
-  const dayIndex=Math.abs(dayNumber(today)) % QUOTES.length;
+// ---------- TODAY ----------
+function renderToday() {
+  const today = todayKey();
+  const off = dayMinutes(today, 'offline');
+  const scr = dayMinutes(today, 'screen');
+  const week = weekTotals(today);
+  const keys = weekKeys(today);
+  const dayIndex = Math.abs(dayNumber(today)) % QUOTES.length;
 
-  return el('div',{class:'grid'},
-    el('div',{class:'card w-8'},
-      el('p',{class:'kicker-s',text:'TODAY'}),
+  return el('div', { class: 'grid' },
+    el('div', { class: 'card w-8' },
+      el('p', { class: 'kicker-s', text: 'TODAY' }),
       el('h2', { text: headline(off, scr) }),
       el('div', { class: 'two-up' },
-        statBlock(fmtMin(off),'away from screens','teal-t'),
-        statBlock(fmtMin(scr),'on screens','plum-t')),
-      splitBar(off,scr),
-      el('p',{class:'note',text:off+scr===0
-        ?'Nothing yet. Small starts count.'
-        :off>=scr
-          ?'Offline time is leading. Keep it moving.'
-          :'Screens are ahead. One small offline choice will help.'}),
+        statBlock(fmtMin(off), 'away from screens', 'teal-t'),
+        statBlock(fmtMin(scr), 'on screens', 'plum-t')),
+      splitBar(off, scr),
+      el('p', { class: 'note', text: off + scr === 0
+        ? 'Nothing yet.'
+        : 'Teal is the time I got back. Plum is the time a screen had me.' })),
     fernCard(week.offline, data.weeklyOfflineGoalMin),
     quickFocusCard(),
     streakCard(),
@@ -362,12 +355,12 @@ function renderToday(){
     labelCard('Where my offline time went', labelTotals('offline', keys), 'teal'),
     labelCard('Where my screen time went', labelTotals('screen', keys), 'plum'),
     el('div', { class: 'card dark w-4' },
-      el('p', { class: 'kicker-s', text: 'A THOUGHT' }),
+      el('p', { class: 'kicker-s', text: 'THOUGHT' }),
       el('p', { class: 'quote', text: QUOTES[dayIndex] })),
     el('div', { class: 'card dark w-4' },
       el('h3', { text: 'Paper copy' }),
-      el('p', { class: 'muted', text: 'Print this week and stick it on the wall. It looks better than it sounds.' }),
-      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport })))));
+      el('p', { class: 'muted', text: 'Print this week and stick it on the wall.' }),
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Print this week', onclick: printWeekReport }))));
 }
 
 function fernSvg(stage) {
@@ -405,53 +398,51 @@ function fernCard(offline, goalMin) {
     el('p', { class: 'kicker-s', text: 'MY FERN' }),
     holder,
     el('p', { class: 'center', text: 'It is ' + names[stage] + ', with ' + fmtMin(offline) + ' offline this week.' }),
-    el('p', { class: 'muted center', text: 'It grows when I am away from screens. Screens do not kill it. They just slow it down.' }));
+    el('p', { class: 'muted center', text: 'It grows when I am away from screens.' }));
 }
 
-function quickFocusCard(){
-  const make=min=>el('button',{
-    type:'button',
-    class:'teal',
-    text:min+'min',
-    onclick:()=>{
-      if(data.active){
+function quickFocusCard() {
+  const make = min => el('button', {
+    type: 'button',
+    class: 'teal',
+    text: min + ' min',
+    onclick: () => {
+      if (data.active) {
         showToast('A block is already running. Finish it first.');
         return;
       }
-      const started=startBlock({kind:'offline',label:'Focus session',planned:min, intention:'',bookId:null});
-      if(started){
+      const started = startBlock({ kind: 'offline', label: 'Focus session', planned: min, intention: '', bookId: null });
+      if (started) {
         setMood('happy');
         switchTab('today');
       }
     }
   });
-  return el('div',{class:'card w-4'},
-    el('h3',{text:'Quick focus'}),
-    el('p',{class:'muted',text:'One tap. Offline. Nothing to set up. '}),
-    el('div',{class:'row'},make(15),make(25),make(45))
-  );
+  return el('div', { class: 'card w-4' },
+    el('h3', { text: 'Quick focus' }),
+    el('p', { class: 'muted', text: 'One tap. Offline. Nothing to set up.' }),
+    el('div', { class: 'row' }, make(15), make(25), make(45)));
 }
 
-function streakCard(){
-  const today=todayKey();
-  const needed=Math.max(data.dailyMinimumMin,1);
-  const dots=[];
-  for(let i=6;i>=0;i--){
-    const key=addDays(today,-i);
-    const hit=dayMinutes(key,'offline')>=needed;
-    dots.push(el('span',{
-      class:(hit?'on':'')+(i===0?'today':''),
-      title:prettyDat(key)+(hit?':hit it':':not yet')
+function streakCard() {
+  const today = todayKey();
+  const needed = Math.max(data.dailyMinimumMin, 1);
+  const dots = [];
+  for (let i = 6; i >= 0; i--) {
+    const key = addDays(today, -i);
+    const hit = dayMinutes(key, 'offline') >= needed;
+    dots.push(el('span', {
+      class: (hit ? 'on' : '') + (i === 0 ? ' today' : ''),
+      title: prettyDate(key) + (hit ? ': hit it' : ': not yet')
     }));
   }
-
   const streak = currentStreak();
   return el('div', { class: 'card w-4' },
     el('h3', { text: 'My streak' }),
     el('p', { class: 'big-streak', text: String(streak) }),
     el('p', { text: streak === 1 ? 'day in a row' : 'days in a row' }),
     el('div', { class: 'dots' }, dots),
-    el('p', { class: 'muted', text: 'A filled dot means I hit ' + data.dailyMinimumMin + ' offline minutes that day. One miss a week is forgiven.' }));
+    el('p', { class: 'muted', text: 'A filled dot means I hit ' + data.dailyMinimumMin + ' offline minutes that day. One miss is forgiven.' }));
 }
 
 function goalCard(offline) {
@@ -465,8 +456,8 @@ function goalCard(offline) {
       : el('p', { class: 'muted', text: 'No goal yet. Set one in Settings when I feel like it.' }));
 }
 
-function labelCard(title,items,cls){
-  return el('div',{class:'card w-6'},el('h3',{text:title}),labelList(items,cls));
+function labelCard(title, items, cls) {
+  return el('div', { class: 'card w-6' }, el('h3', { text: title }), labelList(items, cls));
 }
 
 //--------------WEEKLY(report and letter)-----------------
@@ -483,7 +474,7 @@ function renderWeekly(){
   return el('div', { class: 'grid' },
     el('div', { class: 'card w-12' },
       el('p', { class: 'kicker-s', text: 'THIS WEEK' }),
-      el('h2', { text: 'My week, in plain numbers' }),
+      el('h2', { text: 'My week' }),
       el('p', { text: balanceSentence(week) })),
     walkCard(week, goal),
     el('div', { class: 'card w-6' },
@@ -644,7 +635,7 @@ function renderLog(){
     el('div', { class: 'card dark w-4' },
       el('h3', { text: 'How this works' }),
       el('p', { text: 'Offline blocks just count. Screen blocks ask me if I am still on my plan, every 20 minutes.' }),
-      el('p', { text: 'Nothing gets locked. I must stay honest to myself.' }),
+      el('p', { text: 'Nothing gets locked.Stay honest' }),
       el('p', { class: 'note', text: 'Start small. Ten minutes counts.' })));
 }
 
@@ -682,7 +673,7 @@ function renderBooks() {
   const pace = readingPace();
   const shelf = data.books.length
     ? data.books.map(bookCard)
-    : el('p', { class: 'muted', text: 'The shelf is empty. Add the one sitting on my desk right now.' });
+    : el('p', { class: 'muted', text: 'The shelf is empty.' });
 
   return el('div', { class: 'grid' },
     el('div', { class: 'card w-4' },
@@ -839,7 +830,7 @@ function renderGoals() {
     text: 'Add it',
     onclick: () => {
       if (!addGoal(input.value)) {
-        err.textContent = 'Write something first. Even a small thing counts.';
+        err.textContent = 'Write something first.';
         return;
       }
       renderView();
@@ -927,21 +918,21 @@ function renderHonours(){
     BADGES.map(badgeCard));
 }
 
-//-------------------SETTINGS-------------
-function renderSettings(){
-  const nick=el('input',{type:'text',maxlength:30,value:data.nickname,placeholder:'What should I call you...'});
-  const why=el('textarea',{
-    rows:3,
-    maxlength:200,
-    placeholder:"why do I want more time for the things I care about?"
-  },data.why);
-  const goal=el('input',{type:'number',min:0,max:100,step:0.5,value:data.weeklyOfflineGoalMin/60});
-  const daily=el('input',{type:'number',min:0,max:240,value: data.dailyMinimumMin});
+// ---------- SETTINGS ----------
+function renderSettings() {
+  const nick = el('input', { type: 'text', maxlength: 30, value: data.nickname, placeholder: 'what should Inward call me?' });
+  const why = el('textarea', {
+    rows: 3,
+    maxlength: 200,
+    placeholder: "why do I want more time for the things I care about?"
+  }, data.why);
+  const goal = el('input', { type: 'number', min: 0, max: 80, step: 0.5, value: data.weeklyOfflineGoalMin / 60 });
+  const daily = el('input', { type: 'number', min: 0, max: 240, value: data.dailyMinimumMin });
 
-  const saveBtn=el('button',{
-    type:'button',
-    class:'primary',
-    text:'Save these',
+  const saveBtn = el('button', {
+    type: 'button',
+    class: 'primary',
+    text: 'Save these',
     onclick: () => {
       data.nickname = nick.value.trim().slice(0, 30);
       data.why = why.value.trim().slice(0, 200);
@@ -952,7 +943,7 @@ function renderSettings(){
       renderHeader();
       showToast('Saved.');
     }
-  })
+  });
 
   const themeRow = el('div', { class: 'row' }, [
     ['walnut', 'Walnut library'],
@@ -967,6 +958,16 @@ function renderSettings(){
       renderView();
     }
   })));
+
+  const soundBtn = el('button', {
+    type: 'button',
+    text: 'Sound: ' + (data.soundOn ? 'on' : 'off'),
+    onclick: () => {
+      data.soundOn = !data.soundOn;
+      saveData();
+      soundBtn.textContent = 'Sound: ' + (data.soundOn ? 'on' : 'off');
+    }
+  });
 
   const calmBtn = el('button', {
     type: 'button',
@@ -1031,16 +1032,16 @@ function renderSettings(){
       el('h2', { text: 'Look and feel' }),
       el('p', { class: 'muted', text: 'Pick the room I want to work in.' }),
       themeRow,
-      el('p', { class: 'muted', text: 'Calm mode turns off all the motion: the penguin, the fern, the confetti.' }),
+      el('p', { class: 'muted', text: 'Calm mode turns off all the motion.' }),
       el('div', { class: 'row' }, soundBtn, calmBtn)),
     el('div', { class: 'card w-6' },
       el('h2', { text: 'My data' }),
-      el('p', { class: 'muted', text: 'Export a backup now and then' }),
+      el('p', { class: 'muted', text: 'Export a backup now and then.' }),
       el('div', { class: 'row' }, el('button', { type: 'button', text: 'Export my data', onclick: exportData })),
       el('label', { class: 'field' }, 'Restore from a backup file', importInput)),
     el('div', { class: 'card dark w-6' },
       el('h2', { text: 'Start over' }),
-      el('p', { class: 'muted', text: 'Only do this if I really want to start over clean.' }),
+      el('p', { class: 'muted', text: 'Only do this if you really want to start over. ' }),
       el('div', { class: 'row' }, resetBtn)));
 }
 
@@ -1076,3 +1077,4 @@ function printWeekReport(){
 
   window.print();
 }
+

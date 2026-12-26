@@ -130,7 +130,7 @@ function discardActive() {
   saveData();
 }
 
-// a soft beep.
+// a soft beep.  
 function playBeep(freq) {
   if (!data.soundOn) return;
   try {
