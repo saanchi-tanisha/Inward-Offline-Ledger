@@ -884,23 +884,163 @@ function renderGoals() {
 }
 
 //---------------HONOURS--------------
-function heatmapCard(){
-  const today=todayKey();
-  const end=weekKeys(today)[6];
-  const start=addDays(end,-(7*26-1));
-  const cells=[];
-  let total=0;
-  for(let i=0;i<7*26;i++){
-    const key=addDays(start,i);
-    const mins=dayMinutes(key,'offline');
-    total+=mins;
-    const lv=mins<=0?0:mins<30?1:mins<60?2:mins<120?3:4;
-    cells.push(el('div',{class:'hm lv'+lv,title:prettyDate(key)+':'+fmtMin(mins)+'offline'}));
+function heatmapCard() {
+  const today = todayKey();
+  const end = weekKeys(today)[6];
+  const start = addDays(end, -(7 * 26 - 1));
+  const cells = [];
+  let total = 0;
+  for (let i = 0; i < 7 * 26; i++) {
+    const key = addDays(start, i);
+    const mins = dayMinutes(key, 'offline');
+    total += mins;
+    const lv = mins <= 0 ? 0 : mins < 30 ? 1 : mins < 60 ? 2 : mins < 120 ? 3 : 4;
+    cells.push(el('div', { class: 'hm lv' + lv, title: prettyDate(key) + ': ' + fmtMin(mins) + ' offline' }));
   }
-
-  return el('div',{class:'card w-12'},
-    el('h2',{text:'Six months, a square a day to go'}),
-    el('p',{class:'muted',text:'THe grades are going up, so is the code.'})
-
-  )
+  return el('div', { class: 'card w-12' },
+    el('h2', { text: 'Six months, one square a day' }),
+    el('p', { class: 'muted', text: 'Brighter means more time away from screens. ' + fmtMin(total) + ' in total over this stretch.' }),
+    el('div', { class: 'heatmap' }, cells),
+    el('div', { class: 'legend' },
+      el('span', { text: 'less' }),
+      el('div', { class: 'hm lv0' }), el('div', { class: 'hm lv1' }), el('div', { class: 'hm lv2' }),
+      el('div', { class: 'hm lv3' }), el('div', { class: 'hm lv4' }),
+      el('span', { text: 'more' })));
 }
+
+function badgeCard(b) {
+  const got = !!data.badges[b.id];
+  return el('div', { class: 'card w-4' },
+    el('div', { class: 'honour' + (got ? '' : ' locked') },
+      el('div', { class: 'seal', text: got ? '✓' : '?' }),
+      el('h3', { text: got ? b.title : 'Not yet' }),
+      el('p', { class: 'muted', text: got ? b.desc + ' Earned ' + prettyDate(data.badges[b.id]) + '.' : b.hint })));
+}
+
+function renderHonours(){
+  const unlocked=BADGES.filter(b=>data.badges[b.id]).length;
+  return el('div',{class:'grid'},
+    el('div', { class: 'card dark w-12' },
+      el('h2', { text: 'Honours' }),
+      el('p', { text: unlocked + ' of ' + BADGES.length + ' so far.' })),
+    heatmapCard(),
+    BADGES.map(badgeCard));
+}
+
+//-------------------SETTINGS-------------
+function renderSettings(){
+  const nick=el('input',{type:'text',maxlength:30,value:data.nickname,placeholder:'What should I call you...'});
+  const why=el('textarea',{
+    rows:3,
+    maxlength:200,
+    placeholder:"why do I want more time for the things I care about?"
+  },data.why);
+  const goal=el('input',{type:'number',min:0,max:100,step:0.5,value:data.weeklyOfflineGoalMin/60});
+  const daily=el('input',{type:'number',min:0,max:240,value: data.dailyMinimumMin});
+
+  const saveBtn=el('button',{
+    type:'button',
+    class:'primary',
+    text:'Save these',
+    onclick: () => {
+      data.nickname = nick.value.trim().slice(0, 30);
+      data.why = why.value.trim().slice(0, 200);
+      const hours = Number(goal.value);
+      data.weeklyOfflineGoalMin = Number.isFinite(hours) && hours >= 0 ? Math.round(Math.min(80, hours) * 60) : 300;
+      data.dailyMinimumMin = clampInt(daily.value, 0, 240);
+      saveData();
+      renderHeader();
+      showToast('Saved.');
+    }
+  })
+
+  const themeRow = el('div', { class: 'row' }, [
+    ['walnut', 'Walnut library'],
+    ['forest', 'Forest reading room'],
+    ['oxblood', 'Oxblood study']
+  ].map(([id, label]) => el('button', {
+    type: 'button',
+    class: data.theme === id ? 'primary' : '',
+    text: label,
+    onclick: () => {
+      setTheme(id);
+      renderView();
+    }
+  })));
+
+  const calmBtn = el('button', {
+    type: 'button',
+    text: 'Calm mode: ' + (isCalm() ? 'on' : 'off'),
+    onclick: () => {
+      setCalm(!isCalm());
+      calmBtn.textContent = 'Calm mode: ' + (isCalm() ? 'on' : 'off');
+    }
+  });
+
+  const importInput = el('input', {
+    type: 'file',
+    accept: 'application/json,.json',
+    onchange: () => {
+      const file = importInput.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        if (!confirm('Importing replaces what I have now. Continue?')) return;
+        if (importData(String(reader.result))) {
+          applyTheme();
+          renderHeader();
+          renderLiveBar();
+          renderView();
+          showToast('Import done.');
+        } else {
+          showToast('That file is not an Inward backup.');
+        }
+      };
+      reader.onerror = () => showToast('Could not read that file.');
+      reader.readAsText(file);
+    }
+  });
+
+  const resetBtn = el('button', {
+    type: 'button',
+    class: 'danger',
+    text: 'Erase everything',
+    onclick: () => {
+      if (!confirm('Erase all blocks, books, goals, honours and settings? Export first if I want to keep them.')) return;
+      if (!confirm('Really erase everything? This cannot be undone.')) return;
+      discardActive();
+      resetData();
+      applyTheme();
+      renderHeader();
+      renderLiveBar();
+      renderView();
+      setMood('idle', { silent: true, force: true });
+      showToast('Everything erased. Fresh start.');
+    }
+  });
+
+  return el('div', { class: 'grid' },
+    el('div', { class: 'card w-6' },
+      el('h2', { text: 'About me' }),
+      el('label', { class: 'field' }, 'My name (optional)', nick),
+      el('label', { class: 'field' }, 'My reason-It shows at the top of the page.', why),
+      el('label', { class: 'field' }, 'Weekly offline goal (hours)', goal),
+      el('label', { class: 'field' }, 'Streak Minutes', daily),
+      el('div', { class: 'row' }, saveBtn)),
+    el('div', { class: 'card w-6' },
+      el('h2', { text: 'Look and feel' }),
+      el('p', { class: 'muted', text: 'Pick the room I want to work in.' }),
+      themeRow,
+      el('p', { class: 'muted', text: 'Calm mode turns off all the motion: the penguin, the fern, the confetti.' }),
+      el('div', { class: 'row' }, soundBtn, calmBtn)),
+    el('div', { class: 'card w-6' },
+      el('h2', { text: 'My data' }),
+      el('p', { class: 'muted', text: 'Export a backup now and then' }),
+      el('div', { class: 'row' }, el('button', { type: 'button', text: 'Export my data', onclick: exportData })),
+      el('label', { class: 'field' }, 'Restore from a backup file', importInput)),
+    el('div', { class: 'card dark w-6' },
+      el('h2', { text: 'Start over' }),
+      el('p', { class: 'muted', text: 'Only do this if I really want to start over clean.' }),
+      el('div', { class: 'row' }, resetBtn)));
+}
+
