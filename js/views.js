@@ -825,7 +825,7 @@ function journalEntry(b){
     b.intention?el('p',{class:'muted',text:'I wanted:'+b.intention}):null,
     book?el('p',{class:'muted',text:'Book:'+book.title+(b.pages?'.'+b.pages+'pages':'')}):null,
     b.note?el('blockquote',{text:b.note}):null,
-    el('div',{class:'row'},deleteBtn);
+    el('div',{class:'row'},deleteBtn));
 }
 
 // ---------- GOALS ----------
@@ -1044,3 +1044,35 @@ function renderSettings(){
       el('div', { class: 'row' }, resetBtn)));
 }
 
+//--------------------PRINT-------------------
+function printWeekReport(){
+  const today=todayKey();
+  const week=weekTotals(today);
+  const streak=currentStreak();
+  const intent=intetntionStats();
+
+  const rows=week.days.map(d=>el('tr',null,
+    el('td',{text:prettyDay(d.key)}),
+    el('td',{text:fmtMin(d.offline)}),
+    el('td',{text:fmtMin(d.screen)})));
+
+  const area=document.getElementById('print-area');
+  area.replaceChildren(
+    el('h1',{text:'My week description'}),
+    el('p', { text: (data.nickname ? data.nickname + ' · ' : '') + 'Week starting ' + weekKeys(today)[0] }),
+    data.why ? el('blockquote', { text: 'My reason: ' + data.why }) : null,
+    el('p', { text: balanceSentence(week) }),
+    el('table', null,
+      el('thead', null, el('tr', null, el('th', { text: 'Day' }), el('th', { text: 'Offline' }), el('th', { text: 'Screen' }))),
+      el('tbody', null, rows)),
+    el('p', { text: 'Streak: ' + streak + ' day' + (streak === 1 ? '' : 's') }),
+    intent ? el('p', { text: 'I kept my word in ' + intent.kept + ' of ' + intent.total + ' planned blocks (' + intent.percent + '%).' }) : null,
+    el('h2', { text: 'Books' }),
+    data.books.length
+      ? el('ul', null, data.books.map(b => el('li', {
+          text: b.title + ': ' + b.status + (b.totalPages ? ', ' + b.pagesRead + ' of ' + b.totalPages + ' pages' : '')
+        })))
+      : el('p', { text: 'No books on the shelf.' }));
+
+  window.print();
+}
