@@ -5,7 +5,7 @@ A private study ledger that keeps an honest record of where my time goes. I stat
 **[Play it here](https://saanchi-tanisha.github.io/Inward-Offline-Ledger/)
 
 ![Today page](https://github.com/user-attachments/assets/9ce8ee40-9926-4faf-882f-a5727a82183f)
-)
+
 
 ## What is it?
 
@@ -82,11 +82,11 @@ Inward-Offline-Ledger/
 
 ![START](https://github.com/user-attachments/assets/34dbbd08-fd36-4d37-aeee-622009b4058c
 )
-![Weekly](https://github.com/user-attachments/assets/ffb7253a-47f4-479d-a896-9d10aaef9d12"
+![Weekly](https://github.com/user-attachments/assets/ffb7253a-47f4-479d-a896-9d10aaef9d12
 )
 ![STREAK](https://github.com/user-attachments/assets/e8ecc76f-815a-4f91-b990-f48e0a669e16
 )
-![SETTINGS](https://github.com/user-attachments/assets/cd5cf560-f827-4cff-9e7e-04d9f2d9de07" 
+![SETTINGS](https://github.com/user-attachments/assets/cd5cf560-f827-4cff-9e7e-04d9f2d9de07
 )
 - **The data stays within browser(not a working app yet)** Nothing is uploaded. Export a backup any time.
 
