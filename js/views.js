@@ -571,14 +571,14 @@ function renderLog(){
   );
   const bookRow=el('label',{class:'field'},'Book',bookSelect);
 
-  const kindHint = el('p', { class: 'muted', text: 'Offline time just gets counted. Nothing is judged.' });
+  const kindHint = el('p', { class: 'muted', text: 'Offline time just gets counted.' });
   const kindSelect = el('select', {
     onchange: () => {
       const offline = kindSelect.value === 'offline';
       bookRow.classList.toggle('hidden', !offline);
       kindHint.textContent = offline
-        ? 'Offline time just gets counted. Nothing is judged.'
-        : 'Screen blocks check in with me every 20 minutes. Nothing is blocked. That part is on me.';
+        ? 'Offline time just gets counted.'
+        : 'Screen blocks check in with me every 20 minutes.';
     }
   },
     el('option', { value: 'offline', text: 'Offline (a book, notes, practice, a walk)' }),
@@ -586,7 +586,7 @@ function renderLog(){
 
     const labelInput = el('input', { type: 'text', maxlength: 60, placeholder: 'e.g. Chemistry chapter 4, a walk' });
     const plannedInput = el('input', { type: 'number', min: 1, max: 480, value: 25 });
-    const intentionInput = el('textarea', { rows: 2, maxlength: 160, placeholder: 'What do I actually want out of this?' });
+    const intentionInput = el('textarea', { rows: 2, maxlength: 160, placeholder: 'What do I actually want to do?' });
 
 
     const startBtn=el('button',{
@@ -1077,4 +1077,6 @@ function printWeekReport(){
 
   window.print();
 }
+
+
 
